@@ -334,12 +334,22 @@ export class StatService {
         numClassesCalc = Math.max(1, numClassesCalc); 
         
         classWidthVal = rangeVal / numClassesCalc;
-        if (classWidthVal === 0 && rangeVal > 0) classWidthVal = rangeVal; 
-        else if (classWidthVal < 0.1 && rangeVal > 0) classWidthVal = Math.max(0.1, Math.ceil(rangeVal / numClassesCalc)); 
-        else classWidthVal = Math.ceil(classWidthVal);
-        classWidthVal = Math.max(1, classWidthVal); 
         
-        numClassesCalc = Math.ceil(rangeVal / classWidthVal);
+        // If the calculated width is 0 but the range is not, it implies a very small range.
+        // We can set the width to be the range itself, resulting in one class.
+        if (classWidthVal === 0 && rangeVal > 0) {
+            classWidthVal = rangeVal;
+        }
+
+        // After determining an initial width, we must ensure our classes cover the entire range.
+        // Recalculating the number of classes by taking the ceiling of range/width ensures this.
+        if (classWidthVal > 0) {
+            numClassesCalc = Math.ceil(rangeVal / classWidthVal);
+        } else {
+            // If width is 0, it means range is 0, so there's only one class.
+            numClassesCalc = 1;
+        }
+        // Ensure we always have at least one class.
         numClassesCalc = Math.max(1, numClassesCalc);
 
         let accumulatedFrequency = 0;
