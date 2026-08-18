@@ -84,7 +84,8 @@ import { StatService } from './services/StatService';
 import { CalculatorIcon } from './components/icons/CalculatorIcon';
 
 // Initialize Gemini AI Client
-const ai = new GoogleGenAI({ apiKey: process.env.API_KEY! });
+const hasApiKey = Boolean(process.env.API_KEY && process.env.API_KEY !== '' && process.env.API_KEY !== 'YOUR_API_KEY');
+const ai = hasApiKey ? new GoogleGenAI({ apiKey: process.env.API_KEY! }) : null;
 const GEMINI_MODEL = 'gemini-2.5-flash-preview-04-17';
 
 export const App: React.FC = () => {
@@ -408,6 +409,12 @@ Ejemplo para "¿Probabilidad de 3 seises en 10 lanzamientos de dado?":
         case CalculationMode.AI_TASK_ASSISTANT:
           if (!aiTaskQuery.trim()) throw new Error("Por favor, ingrese su pregunta o tarea para el asistente IA.");
           
+          if (!ai) {
+            const guidance = "⚠️ **Módulo de Asistencia IA Temporalmente Inoperativo**\n\nEl servicio de guía automática con inteligencia artificial se encuentra en pausa por mantenimiento.\n\nSin embargo, **todas las funciones matemáticas y calculadoras de la aplicación están 100% activas y operativas**. Puedes seleccionar el modo que necesitas directamente en el menú de categorías superior (Estadística Descriptiva, Probabilidad, Distribuciones, etc.).";
+            calcResults = { type: CalculationMode.AI_TASK_ASSISTANT, data: { userQuery: aiTaskQuery, guidance } };
+            break;
+          }
+
           const systemPrompt = getAITaskAssistantSystemPrompt();
           const geminiResponseTask = await ai.models.generateContent({
             model: GEMINI_MODEL,
@@ -617,6 +624,16 @@ Ejemplo para "¿Probabilidad de 3 seises en 10 lanzamientos de dado?":
 
   const handleGetAIInterpretation = async () => {
     if (!appState.results) return;
+    
+    if (!ai) {
+      setAppState(prev => ({ 
+        ...prev, 
+        isLoading: false, 
+        aiInterpretation: "⚠️ **Servicio de IA en Mantenimiento:** La interpretación automática con IA está temporalmente pausada. Por favor consulta los valores numéricos, pasos matemáticos y límites del intervalo calculados en la tabla superior." 
+      }));
+      return;
+    }
+
     setAppState(prev => ({ ...prev, isLoading: true, error: null, aiInterpretation: "Consultando IA para interpretación..." }));
 
     let contextForAI = "";
